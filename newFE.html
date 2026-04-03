@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Your Song Our's Recommendation</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: #f4f4f8;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .container { max-width: 800px; margin: 0 auto; }
+
+  h1 { font-size: 28px; font-weight: 600; margin-bottom: 6px; }
+  h1 span { color: #6c63ff; }
+  .subtitle { color: #888; font-size: 14px; margin-bottom: 32px; }
+
+  /* Search Card */
+  .search-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    margin-bottom: 28px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media(max-width: 540px) { .input-row { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .field label { font-size: 13px; font-weight: 500; color: #555; }
+
+  .field input {
+    padding: 11px 14px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    color: #1a1a2e;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #fafafa;
+  }
+  .field input:focus { border-color: #6c63ff; background: white; }
+  .field input::placeholder { color: #bbb; }
+
+  /* Suggestions */
+  .suggestions-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: white;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 100;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  .suggestions-list.open { display: block; }
+  .suggestion-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.15s;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover { background: #f7f5ff; }
+  .s-name { font-size: 13px; font-weight: 500; }
+  .s-artist { font-size: 12px; color: #999; }
+
+  /* Button */
+  button {
+    width: 100%;
+    padding: 13px;
+    background: #6c63ff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button:hover { background: #5a52e0; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:disabled { background: #b0abff; cursor: not-allowed; transform: none; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  button.loading .spinner { display: block; }
+  button.loading .btn-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-box {
+    background: #fff0f0;
+    border: 1px solid #ffcccc;
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: #cc0000;
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* Source badge */
+  .source-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+  .source-badge.dataset { background: #edfff4; color: #1a9e5c; border: 1px solid #b6f0d0; }
+  .source-badge.api     { background: #f0eeff; color: #6c63ff; border: 1px solid #d0caff; }
+
+  .results-heading { font-size: 15px; font-weight: 600; color: #444; margin-bottom: 16px; }
+
+  /* Cards grid */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    padding-bottom: 40px;
+  }
+
+  .song-card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: fadeUp 0.3s ease both;
+  }
+  .song-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Album art */
+  .card-img-wrap {
+    width: 100%;
+    aspect-ratio: 1;
+    background: #f0eeff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    overflow: hidden;
+  }
+  .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .card-body { padding: 12px 14px 14px; }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .card-artist {
+    font-size: 12px; color: #999;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 10px;
+  }
+
+  .card-meta { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    font-size: 11px; padding: 2px 8px;
+    border-radius: 20px; background: #f4f4f8;
+    color: #666; font-weight: 500;
+  }
+  .pill.purple { background: #f0eeff; color: #6c63ff; }
+
+  .sim-bar { flex: 1; height: 3px; background: #f0f0f0; border-radius: 10px; overflow: hidden; }
+  .sim-fill { height: 100%; background: #6c63ff; border-radius: 10px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 0; color: #aaa; font-size: 14px; display: none; }
+  .empty.show { display: block; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Music  <span>Recommender</span></h1>
+  <p class="subtitle">Type a song — get similar songs from your dataset or Last.fm</p>
+
+  <div class="search-card">
+    <div class="input-row">
+
+      <div class="field" id="songField">
+        <label>Song Name</label>
+        <input type="text" id="songInput" placeholder="e.g. Blinding Lights" autocomplete="off"/>
+        <div class="suggestions-list" id="suggestionsList"></div>
+      </div>
+
+      <div class="field">
+        <label>Artist Name <span style="color:#bbb;font-size:11px;">(if not in dataset)</span></label>
+        <input type="text" id="artistInput" placeholder="e.g. Arijit Singh"/>
+      </div>
+
+    </div>
+
+    <button id="recommendBtn" onclick="getRecommendations()">
+      <div class="spinner"></div>
+      <span class="btn-text">Get Recommendations</span>
+    </button>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="resultsSection" style="display:none">
+    <div class="source-badge" id="sourceBadge"></div>
+    <div class="results-heading" id="resultsHeading"></div>
+    <div class="results-grid" id="resultsGrid"></div>
+  </div>
+
+  <div class="empty" id="emptyState">
+    <div class="empty-icon">🎧</div>
+    <p>No results found. Try a different song or add artist name.</p>
+  </div>
+
+</div>
+<script>
+  // =============================================
+  // CONFIG — apna FastAPI URL yahan set karo
+  // =============================================
+  const API_URL = "http://localhost:8000";
+
+  // =============================================
+  // Search Suggestions — /search route
+  // =============================================
+  let timer = null;
+  const songInput = document.getElementById('songInput');
+  const suggestionsList = document.getElementById('suggestionsList');
+
+  songInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = songInput.value.trim();
+    if (q.length < 2) { suggestionsList.classList.remove('open'); return; }
+    timer = setTimeout(() => fetchSuggestions(q), 300);
+  });
+
+  async function fetchSuggestions(query) {
+    try {
+      const res  = await fetch(`${API_URL}/search?query=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      showSuggestions(data.results || []);
+    } catch(e) { suggestionsList.classList.remove('open'); }
+  }
+
+  function showSuggestions(results) {
+    if (!results.length) { suggestionsList.classList.remove('open'); return; }
+    suggestionsList.innerHTML = results.map(r => `
+      <div class="suggestion-item" onclick="selectSong('${r.track_name.replace(/'/g,"\\'")}','${(r.artists||'').replace(/'/g,"\\'")}')">
+        <div class="s-name">${r.track_name}</div>
+        <div class="s-artist">${r.artists || ''}</div>
+      </div>
+    `).join('');
+    suggestionsList.classList.add('open');
+  }
+
+  function selectSong(name, artist) {
+    songInput.value = name;
+    if (artist) document.getElementById('artistInput').value = artist.split(';')[0];
+    suggestionsList.classList.remove('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#songField')) suggestionsList.classList.remove('open');
+  });
+
+  // =============================================
+  // Get Recommendations — /recommend route
+  // =============================================
+  async function getRecommendations() {
+    const song   = songInput.value.trim();
+    const artist = document.getElementById('artistInput').value.trim();
+    const btn    = document.getElementById('recommendBtn');
+
+    if (!song) { showError("Please enter a song name!"); return; }
+
+    btn.disabled = true;
+    btn.classList.add('loading');
+    document.getElementById('errorBox').classList.remove('show');
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('emptyState').classList.remove('show');
+
+    try {
+      let url = `${API_URL}/recommend?song=${encodeURIComponent(song)}`;
+      if (artist) url += `&artist=${encodeURIComponent(artist)}`;
+
+      const res  = await fetch(url);
+      const data = await res.json();
+
+      if (data.status === 'error') showError(data.message);
+      else renderResults(data);
+
+    } catch(e) {
+      showError("Could not connect to API. Is your server running?");
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+    }
+  }
+
+  // =============================================
+  // Render Cards
+  // =============================================
+  function renderResults(data) {
+    const recs = data.recommendations || [];
+
+    if (!recs.length) { document.getElementById('emptyState').classList.add('show'); return; }
+
+    const isDataset = data.source === 'dataset';
+    const badge = document.getElementById('sourceBadge');
+    badge.className = `source-badge ${isDataset ? 'dataset' : 'api'}`;
+    badge.textContent = isDataset ? '✅ From Dataset' : '🌐 From Last.fm API';
+
+    document.getElementById('resultsHeading').textContent =
+      `${recs.length} songs similar to "${data.song}"`;
+
+    document.getElementById('resultsGrid').innerHTML = recs.map((song, i) => {
+      const name   = song.track_name || song.song || 'Unknown';
+      const artist = song.artists    || song.artist || 'Unknown Artist';
+      const sim    = song.similarity ? Math.round(song.similarity * 100) : null;
+      const pop    = song.popularity || null;
+      const match  = song.match      || null;
+
+      return `
+        <div class="song-card" style="animation-delay:${i * 0.04}s">
+          <div class="card-img-wrap" id="img-${i}">🎵</div>
+          <div class="card-body">
+            <div class="card-title" title="${name}">${name}</div>
+            <div class="card-artist" title="${artist}">${artist}</div>
+            <div class="card-meta">
+              ${pop   ? `<span class="pill purple">⭐ ${pop}</span>` : ''}
+              ${match ? `<span class="pill">🎯 ${match}%</span>`    : ''}
+              ${sim   ? `<div class="sim-bar"><div class="sim-fill" style="width:${sim}%"></div></div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('resultsSection').style.display = 'block';
+
+    // Album art — iTunes API (free, no key needed)
+    recs.forEach((song, i) => {
+      const name   = song.track_name || song.song || '';
+      const artist = (song.artists || song.artist || '').split(';')[0];
+      fetchAlbumArt(name, artist, i);
+    });
+  }
+
+  async function fetchAlbumArt(songName, artistName, index) {
+    try {
+      const q    = encodeURIComponent(`${songName} ${artistName}`);
+      const res  = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&limit=1`);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const imgUrl = data.results[0].artworkUrl100.replace('100x100', '400x400');
+        const wrap   = document.getElementById(`img-${index}`);
+        if (wrap) wrap.innerHTML = `<img src="${imgUrl}" alt="${songName}" loading="lazy" onerror="this.parentElement.innerHTML='🎵'"/>`;
+      }
+    } catch(e) { /* placeholder rehega */ }
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.classList.add('show');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') getRecommendations();
+  });
+</script>
+</body>
+</html>
