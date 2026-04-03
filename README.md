@@ -1,9 +1,10 @@
 # song-recommedition-meachine-learning-model
 
-What does the project entail?
+# What does the project entail?
+
 A song recommendation system that will take the name of the song and will generate the top 10 similar songs based on machine learning technique cosine similarity. In case the song is not available in the database, the program automatically uses Last.fm API which means that it supports practically any song in the world.
 
-What is the unique feature of this project compared to other ordinary ML projects?
+# What is the unique feature of this project compared to other ordinary ML projects?
 
 1. Two Sources Recommendations Engine
 Most projects made by beginner ML enthusiasts work only on their datasets. That means that once you try to look for something that is not included into the dataset – the answer would be “Song Not Found”. However, this project solves this problem by making a smart fallback:
@@ -25,7 +26,7 @@ Unlike other projects that are implemented using notebooks, this one has the who
 Frontend (HTML/CSS/JS, UI Design, iTunes API integration): Designed with AI assistance (Claude) — I focused on connecting it to my API
 
 
-Tech Stack
+# Tech Stack
 •	Python, Pandas, NumPy — Data preprocessing
 •	Scikit-learn — StandardScaler + Cosine Similarity
 •	FastAPI + Uvicorn — REST API backend
@@ -33,7 +34,7 @@ Tech Stack
 •	iTunes Search API — Free album cover art (no API key required)
 •	HTML + CSS + JavaScript — Frontend development (no framework)
 
-Process Overview
+# Process Overview
 
 Step 1 — Dataset & Feature Selection
 Imported the Spotify dataset, removed missing data, and picked 10 audio attributes:
@@ -59,8 +60,10 @@ Built an HTML/CSS/JS frontend with:
 •	Source badge showing where the suggestion came from (my song database or Last.fm API)
 •	Similarity progress bar for results generated from my dataset
 
-Who Developed What:-
+# Who Developed What:-
 
 ML Model (Dataset, Features, Scaling, Cosine Similarity, Pickle, Function Definitions): Developed by Me
+
 FastAPI Backend (Routes, Model Definitions, Last.fm API Integration, Error Handling): Developed by Me
+
 Frontend (HTML/CSS/JS, UI Design, iTunes API Integration):  Claude Code .
